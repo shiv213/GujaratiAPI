@@ -1,0 +1,4 @@
+# Test-only dependencies. Railway installs requirements.txt and does not use this file.
+# httpx is required by Starlette's TestClient in tests/test_words_api.py.
+pytest==9.2.0
+httpx==0.29.0

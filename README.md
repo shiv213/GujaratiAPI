@@ -1,6 +1,6 @@
 # Gujarati API
 
-A simple RESTful API for accessing Gujarati language words and their definitions.
+REST API for Gujarati dictionary entries and pronunciation audio. Sikho and GujaratiWordOTD use the live deployment at https://gujarati.shivvtrivedi.com.
 
 ## Features
 
@@ -16,16 +16,15 @@ A simple RESTful API for accessing Gujarati language words and their definitions
 
 ### Prerequisites
 
-- Python 3.8 or later
-- FastAPI
-- Uvicorn
+- Python 3.8 or later to run the API
+- Python 3.12 for the GitHub Actions test job
 
 ### Installation
 
 1. Clone the repository:
    ```
-   git clone https://github.com/yourusername/gujarati_api.git
-   cd gujarati_api
+   git clone https://github.com/shiv213/GujaratiAPI.git
+   cd GujaratiAPI
    ```
 
 2. Install dependencies:
@@ -33,21 +32,32 @@ A simple RESTful API for accessing Gujarati language words and their definitions
    pip install -r requirements.txt
    ```
 
-3. Prepare your data:
-   - Place your Gujarati words JSON file in the `data` directory
-   - Ensure it's named `gujarati_words.json`
-
-4. Run the application:
+3. Run the application:
    ```
    python main.py
    ```
 
-5. Open your browser and navigate to:
+   The dictionary file is already in the repository at `data/gujarati_words_google_enhanced.json`. The API loads that file.
+
+4. Open your browser and navigate to:
    ```
    http://localhost:8000/docs
    ```
 
+### Tests
+
+Install the runtime packages and the test-only packages, then run the suite from the repository root:
+
+```
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest tests/test_words_api.py tests/test_word_data_quality.py tests/test_runtime_requirements.py
+```
+
+`requirements-dev.txt` (pytest and httpx) is for local tests and CI. `requirements.txt` stays limited to FastAPI, Uvicorn, and Pydantic so Railway installs are unchanged. The data-quality tests read the committed dictionary and audio files, so run pytest from the repository root. GitHub Actions runs this suite on every push and pull request.
+
 ### API Endpoints
+
+- `GET /` - Service name, version, and a link to the docs
 
 - `GET /api/v1/words` - Get all words with pagination
   - Query parameters:
@@ -78,6 +88,8 @@ A simple RESTful API for accessing Gujarati language words and their definitions
 - `GET /api/v1/audio/word/{word_id}` - Get the audio file for a word
 
 - `GET /api/v1/audio/example/{word_id}` - Get the audio file for an example sentence
+
+Interactive docs are at `/docs`.
 
 ## Sikho Integration
 
@@ -118,192 +130,24 @@ The API uses the following data model for words:
 }
 ```
 
-The enhanced data includes:
-- Cleaned and validated Gujarati words in Unicode
-- Standardized part of speech tags
-- Cleaned IPA pronunciations
-- Phonetic pronunciations (in the ipa_alt field)
-- Example sentences in Gujarati
+## Data enhancement scripts
 
-## Data Enhancement Script
+Scripts at the repository root and in `scripts/` were used to build and correct the dictionary and its audio. The API does not import them, and they are not needed to serve words or audio on Railway.
 
-The repository includes a script to enhance the Gujarati word data using AI:
+Running the enhancement scripts requires Anthropic, Tavily, and/or Gemini credentials, which are separate from the runtime deploy:
 
-### Features
+- `enhance_gujarati_words.py` uses Anthropic and Tavily keys
+- `fix_gujarati_spelling.py` uses `GEMINI_API_KEY`
+- `scripts/audit_example_pairs_gemini.py` uses Vertex AI Gemini through `gcloud`
 
-- Cleans up and validates Gujarati words in Unicode format
-- Validates and standardizes part of speech tags
-- Cleans up and validates IPA pronunciations
-- Converts alternative IPA to phonetic pronunciations
-- Adds example sentences in Gujarati
-- Uses web search to find examples when needed
-
-### Requirements
-
-- Anthropic API key (Claude)
-- Tavily API key (for web searches)
-- `anthropic`, `tavily-python`, and `tqdm` Python packages
-
-### Usage
-
-1. Install the required dependencies:
-   ```
-   pip install -r requirements.txt anthropic tavily-python tqdm
-   ```
-
-2. Run the enhancement script:
-   ```
-   python enhance_gujarati_words.py
-   ```
-
-3. The script will:
-   - Process words in batches
-   - Save intermediate results after each batch
-   - Create an enhanced version at `data/gujarati_words_enhanced.json`
-
-### Configuration
-
-You can modify these parameters in the script:
-- `batch_size`: Number of words to process in each batch
-- For testing with a small subset, uncomment the line: `# items = items[:20]`
-
-### Testing and Switching Data Files
-
-The repository includes utilities to help you test and switch between different data files:
-
-1. **Test with a small subset**:
-   ```
-   python test_enhance_gujarati.py
-   ```
-   This processes only the first 3 words and saves the result to `data/test_enhanced_words.json`.
-
-2. **Verify enhanced data**:
-   ```
-   python verify_enhanced_data.py
-   ```
-   This checks if the enhanced data is compatible with the API models.
-
-3. **Switch between data files**:
-   ```
-   python switch_data_file.py --list     # List all available data files
-   python switch_data_file.py --test     # Switch to test data
-   python switch_data_file.py --enhanced # Switch to enhanced data
-   python switch_data_file.py --original # Restore original data
-   ```
-   This allows you to easily test the API with different data files without permanently replacing the original data.
-
-4. **Example API usage**:
-   ```
-   python example_api_usage.py
-   ```
-   This demonstrates how to use the API with the enhanced data, showing how to access the example sentences and other fields.
-
-5. **Monitor enhancement progress**:
-   ```
-   python monitor_enhancement.py
-   ```
-   This provides a real-time monitor of the enhancement process, showing progress, statistics about examples, and estimated time remaining.
-
-6. **Analyze enhancements**:
-   ```
-   python analyze_enhancements.py
-   ```
-   This analyzes the differences between the original and enhanced data, providing statistics on changes, examples, and part of speech tags.
-   ```
-   python analyze_enhancements.py --output analysis_results.json
-   ```
-   You can also save the analysis results to a JSON file for further processing.
-
-7. **Run complete workflow**:
-   ```
-   python run_enhancement_workflow.py
-   ```
-   This runs the complete enhancement workflow in one command, including backup, enhancement, verification, and analysis.
-   ```
-   python run_enhancement_workflow.py --test
-   ```
-   Run in test mode to process only a few words.
-   ```
-   python run_enhancement_workflow.py --replace
-   ```
-   Replace the original data file with the enhanced data after processing.
-   ```
-   python run_enhancement_workflow.py --skip-report --skip-analysis
-   ```
-   Skip generating reports and analysis to speed up the process.
-   ```
-   python run_enhancement_workflow.py --open-report
-   ```
-   Automatically open the HTML report in your browser after generation.
-
-8. **Clean up temporary files**:
-   ```
-   python cleanup.py
-   ```
-   This lists all temporary and backup files that can be cleaned up.
-   ```
-   python cleanup.py --backups    # Delete backup files
-   python cleanup.py --temp       # Delete temporary files
-   python cleanup.py --all        # Delete all backup and temporary files
-   python cleanup.py --dry-run    # Show what would be deleted without actually deleting
-   ```
-
-9. **Generate visual report**:
-   ```
-   python generate_report.py
-   ```
-   This generates an HTML report with charts and statistics comparing the original and enhanced data.
-   ```
-   python generate_report.py --output custom_report.html
-   ```
-   You can specify a custom output file for the report.
-
-10. **Open HTML report**:
-   ```
-   python open_report.py
-   ```
-   This opens the generated HTML report in your default web browser.
-   ```
-   python open_report.py --list
-   ```
-   List all available report files and choose one to open.
-   ```
-   python open_report.py --file custom_report.html
-   ```
-   Open a specific report file.
-
-11. **Run API with enhanced data**:
-   ```
-   python run_api_with_enhanced_data.py
-   ```
-   This runs the API server with the enhanced data and opens the API documentation in your browser.
-   ```
-   python run_api_with_enhanced_data.py --data test
-   ```
-   Run the API with test data instead of enhanced data.
-   ```
-   python run_api_with_enhanced_data.py --no-browser
-   ```
-   Run the API without automatically opening the browser.
-
-12. **All-in-one enhancement suite**:
-   ```
-   python gujarati_enhancement_suite.py
-   ```
-   This runs the entire enhancement workflow from start to finish with a single command.
-   ```
-   python gujarati_enhancement_suite.py --test --open-report --run-api
-   ```
-   Run in test mode, open the report in browser, and start the API server after enhancement.
-   ```
-   python gujarati_enhancement_suite.py --help
-   ```
-   See all available options for customizing the enhancement process.
+The other scripts in `scripts/` apply reviewed correction manifests or regenerate audio. Leave this set unused for normal development and deploys. Several of them write the live dictionary file or MP3s in place.
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Contributions are welcome. Please open a pull request.
 
 ## License
 
-This project is licensed under the Apache License - see the LICENSE file for details.
+**License: TBD.**
+
+Flag for Shiv: this repository has no `LICENSE` file. Add one after a license is chosen.
